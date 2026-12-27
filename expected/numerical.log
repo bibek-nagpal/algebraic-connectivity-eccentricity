@@ -1,0 +1,11 @@
+n=3: graphs 2, lambda_2<1 0, violations 0, equality 0, extremal 0, mismatches 0, failed steps 0
+n=4: graphs 6, lambda_2<1 1, violations 0, equality 1, extremal 1, mismatches 0, failed steps 0
+n=5: graphs 21, lambda_2<1 6, violations 0, equality 1, extremal 1, mismatches 0, failed steps 0
+n=6: graphs 112, lambda_2<1 43, violations 0, equality 5, extremal 5, mismatches 0, failed steps 0
+n=7: graphs 853, lambda_2<1 363, violations 0, equality 7, extremal 7, mismatches 0, failed steps 0
+n=8: graphs 11117, lambda_2<1 4170, violations 0, equality 27, extremal 27, mismatches 0, failed steps 0
+n=9: graphs 261080, lambda_2<1 74862, violations 0, equality 56, extremal 56, mismatches 0, failed steps 0
+
+real	0m4.637s
+user	0m4.371s
+sys	0m0.145s

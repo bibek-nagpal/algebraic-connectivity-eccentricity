@@ -1,0 +1,10 @@
+name = "eccentricity-bound"
+defaultTargets = ["EccentricityBound"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "0388df2cc3f6166b1b91d4bbbeb6c975f608e860"
+
+[[lean_lib]]
+name = "EccentricityBound"

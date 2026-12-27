@@ -1,0 +1,17 @@
+@EccBound.algebraic_connectivity_bound : ∀ {V : Type u_1} [inst : Fintype V] [inst_1 : DecidableEq V]
+  (G : SimpleGraph V) [inst_2 : DecidableRel G.Adj] (h : 2 ≤ Fintype.card V),
+  EccBound.lambda2 G h ≥ EccBound.lowerBound (Fintype.card V) (↑(EccBound.farVertices G).ncard / 2)
+@EccBound.rayleigh_bound : ∀ {n : ℕ},
+  2 ≤ n →
+    ∀ (G : SimpleGraph (Fin n)) [inst : DecidableRel G.Adj],
+      EccBound.lowerBound n (↑{v | 3 ≤ G.eccent v}.ncard / 2) ≤ EccBound.algebraicConnectivity G
+@EccBound.equality_iff : ∀ {V : Type u_1} [inst : Fintype V] [inst_1 : DecidableEq V] (G : SimpleGraph V)
+  [inst_2 : DecidableRel G.Adj],
+  G.Connected →
+    ∀ (h : 2 ≤ Fintype.card V),
+      (EccBound.farVertices G).Nonempty →
+        (EccBound.lambda2 G h = EccBound.lowerBound (Fintype.card V) (↑(EccBound.farVertices G).ncard / 2) ↔
+          EccBound.Extremal G)
+'EccBound.algebraic_connectivity_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EccBound.rayleigh_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EccBound.equality_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
