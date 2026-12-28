@@ -1,0 +1,373 @@
+\documentclass[11pt]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1.15in]{geometry}
+\usepackage{amssymb}
+\usepackage[hyphens]{url}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\newcommand{\lam}{\lambda}
+\newcommand{\Np}{N^{+}}
+\newcommand{\Nm}{N^{-}}
+\newcommand{\up}{u^{+}}
+\newcommand{\um}{u^{-}}
+\newcommand{\abs}[1]{\lvert #1\rvert}
+
+\begin{document}
+
+\title[Algebraic connectivity and eccentricity counts]{A formally verified proof of a sharp lower bound on
+algebraic connectivity from eccentricity counts}
+\author{Bibek Nagpal}
+\address{Birla Institute of Technology and Science, Pilani, Pilani Campus, Rajasthan 333031, India}
+\email{bibeknagpal2004@gmail.com}
+\date{28 December 2026}
+\subjclass[2020]{05C50, 05C12, 05C35}
+\keywords{Algebraic connectivity, Laplacian matrix, eccentricity, graph spectrum, extremal graphs, Lean}
+
+\begin{abstract}
+Let $G$ be a graph on $n$ vertices, and let $k$ be half the number of vertices of eccentricity at least
+three. Barrett, Evans, Hall and Kempton conjectured that the second smallest Laplacian eigenvalue of $G$
+is at least the smaller root of $t^2-(n-k+1)t+(n-2k)$. This was first proved in a preprint of Zixuan He,
+who also determined the graphs that attain the bound. We give another proof of both results. It tests the
+eigenvalue equation against a truncation of the eigenvector and distributes the resulting energy among the
+vertices of eccentricity at most two. The bound and the characterization of equality have been formally
+verified in Lean~4.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+Let $G$ be a finite simple graph on $n\ge 2$ vertices, with Laplacian matrix $L$ and Laplacian
+eigenvalues $0=\lam_1(G)\le\lam_2(G)\le\dots\le\lam_n(G)$. The number $\lam_2(G)$ is the algebraic
+connectivity of $G$, introduced by Fiedler~\cite{Fiedler}. The eccentricity of a vertex is its
+largest distance to another vertex. Following Barrett, Evans, Hall and Kempton~\cite{BEHK}, let
+\[
+ D(G)=\{v\in V(G): d(v,x)\ge 3\ \text{for some}\ x\in V(G)\}
+\]
+be the set of vertices of eccentricity at least three. They conjectured the following lower bound.
+
+\begin{theorem}\label{thm:main}
+Let $G$ be a connected graph on $n\ge2$ vertices, and let $k=\abs{D(G)}/2$. Then
+\begin{equation}\label{eq:main}
+ \lam_2(G)\ \ge\ f_n(k):=\frac{(n-k+1)-\sqrt{(n-k+1)^2-4(n-2k)}}{2}.
+\end{equation}
+\end{theorem}
+
+Here $k$ is a half-integer when $\abs{D(G)}$ is odd. The bound also holds for disconnected graphs
+if vertices in different components are considered to be at infinite distance, since then
+$D(G)=V(G)$ and $f_n(n/2)=0$.
+
+Theorem~\ref{thm:main} is Conjecture~1 of~\cite{BEHK}. It was proved there for graphs of diameter at
+most two, where the bound equals~$1$, for graphs of diameter at least five, where it equals~$0$, and
+for trees, cycles and the graphs that consist of two vertices $a,b$, adjacent or not, with common
+neighbours and pendant neighbours. 
+The first proof of Theorem~\ref{thm:main} that we know of is due to He~\cite{He}. He also determined the
+graphs that attain the bound, which are the following.
+
+\begin{definition}\label{def:ext}
+Let $k\ge1$ and $r\ge0$ be integers. A graph belongs to the class $\mathcal{E}(k,r)$ if its vertex
+set is a disjoint union $\{a,b\}\cup A\cup B\cup R$ with $\abs A=\abs B=k$ and $\abs R=r$, such that
+$a$ and $b$ are adjacent, every vertex of $R$ is adjacent to both $a$ and $b$, every vertex of $A$
+is adjacent to $a$ and not to $b$, every vertex of $B$ is adjacent to $b$ and not to $a$, and there
+are no edges between different sets among $A$, $B$, $R$. The edges inside each of $A$, $B$ and $R$
+are arbitrary.
+\end{definition}
+
+\begin{theorem}\label{thm:eq}
+Let $G$ be a connected graph with $D(G)\ne\emptyset$, and let $k=\abs{D(G)}/2$. Equality holds
+in~\eqref{eq:main} if and only if $k$ is an integer and $G\in\mathcal{E}(k,n-2k-2)$.
+\end{theorem}
+
+If there are no edges inside $A$, $B$ and $R$, then $G$ is the graph denoted $G(r,k,k)$
+in~\cite{BEHK}, for which equality was shown there. Theorem~\ref{thm:eq} follows from a stronger result of
+He~\cite[Theorem~2]{He}, except in the simple cases $\abs{D(G)}\ge n-1$, in which equality does not occur.
+For every $m$ with $2\le m\le n-2$, He finds the smallest value of $\lam_2$ among all graphs on $n$ vertices
+with $\abs{D(G)}=m$, together with all graphs that attain it. If $m$ is even, this value is the bound
+in~\eqref{eq:main}. If $m$ is odd, it is strictly larger.
+
+The purpose of this note is to give another proof of Theorems~\ref{thm:main} and~\ref{thm:eq} and to report
+its formal verification in Lean. We make no claim of priority for either theorem.
+
+\subsection{Idea of the proof}
+Let $x$ be an eigenvector for $\lam_2(G)$. If $\lam_2(G)<1$, then the vertices where $x$ is largest and
+smallest are at distance at least three. So each vertex of eccentricity at most two that is not next to
+one of these two extreme vertices is joined by paths of length two to both, and $x$ has to change along
+these paths. We measure the change by pairing the eigenvalue equation with a truncation of $x$. This
+gives an energy, that is, a sum of nonnegative terms over the edges. Every vertex of eccentricity at most
+two can be given its own share of the energy, and every vertex of eccentricity at least three contributes
+only a bounded amount to the other side of the equation. Comparing the two sides gives the quadratic
+inequality behind~\eqref{eq:main}. Each step is sharp for the graphs in Definition~\ref{def:ext}, and tracing back the equalities gives
+Theorem~\ref{thm:eq}.
+
+\subsection{Earlier and related work}
+He's preprint is dated 12~December 2026. It was posted on Zenodo and removed there on 18~December, and it has
+been available in a public archive since that day~\cite{He}. It has not been refereed. The present proof was
+found on 23~December without knowledge of its text. The two proofs share a main idea: each vertex of
+eccentricity at most two selects an edge that joins the neighbourhoods of the two extreme vertices or leads
+to one of them, and the edges selected twice are controlled by the eigenvalue equations at the extreme
+vertices. He cuts the vertex set at a threshold value of the eigenvector, while we truncate the eigenvector.
+
+Other proofs are also public. Brown~\cite{Brown} published a Lean proof of Theorem~\ref{thm:main} on
+23~December 2026. Pakuwal~\cite{Pakuwal} published a written proof and a Lean proof of both theorems on
+26~December 2026. Oliver~\cite{Oliver} checked the conjecture by computer for all connected graphs with at
+most $12$ vertices and identified the equality graphs in this range.
+
+Before these proofs, Martin Venti~\cite{MV} studied the conjecture for graphs of diameter three. That preprint
+verifies it by computer for $n\le9$, proves it in special cases, and reduces the remaining cases to an
+inequality that is left open. It describes the equality graphs as the graphs $G(r,k,k)$ with edges added
+inside $A$ and $B$. As He's theorem shows, edges inside $R$ must be allowed as well. P\'erez
+\'Alvaro~\cite{PA} determined the connected graphs of given order and diameter at most $d$ with the smallest
+algebraic connectivity. For $d=3$ and even order $n=2k+2$, they are the graphs in $\mathcal{E}(k,0)$.
+
+Afshari~\cite{Afshari} proved that $\lam_2(G)\ge 1-\abs{D(G)}/n$. Theorem~\ref{thm:main} is stronger when $G$
+is connected, $D(G)\neq\emptyset$ and $D(G)\ne V(G)$. Indeed, $f=f_n(k)$ satisfies $f\,(n-k+1-f)=n-2k$ and
+$f>0$, and $\abs{D(G)}\ge2$ gives $k\ge 1$, so
+\[
+ f_n(k)=\frac{n-2k}{n-k+1-f_n(k)}>\frac{n-2k}{n-k+1}\ge\frac{n-2k}{n}=1-\frac{\abs{D(G)}}{n}.
+\]
+Lower bounds on $\lam_2(G)$ in terms of the number of vertices of eccentricity at most a given $\ell$ were
+obtained in~\cite{AfshariAfshari}.
+
+Theorem~\ref{thm:main} was motivated in~\cite{BEHK} by its consequences for a graph $G$ and its
+complement $G^c$. Combined with Theorems~2.2 and~2.3 of~\cite{BEHK}, it gives
+$\lam_2(G)+\lam_2(G^c)\ge1$ for $n\ge3$, which is the Laplacian spread conjecture, first proved by
+Einollahzadeh and Karkhaneei~\cite{EK}. It also gives $\max\{\lam_2(G),\lam_2(G^c)\}\ge2-\sqrt2$. The exact
+minimum of this maximum for each $n\ge4$ was determined by Bueno and P\'erez \'Alvaro~\cite{BP}.
+
+\section{Proof of the bound}\label{sec:proof}
+
+Let $C=V(G)\setminus D(G)$ and $c=\abs C$, so that $n=c+2k$. The number $f_n(k)$ is the smaller root of
+\begin{equation}\label{eq:p}
+ p(t)=t^2-(n-k+1)t+(n-2k)=(1-t)(c+k-t)-k .
+\end{equation}
+Since $p(1)=-k\le0$, both roots are real and $f_n(k)\le1$. Write $\lam=\lam_2(G)$. If $\lam\ge1$,
+then~\eqref{eq:main} holds. We therefore assume that $\lam<1$ and put $\alpha=1-\lam>0$. It is enough
+to prove that $p(\lam)\le0$, because then $\lam$ lies between the two roots of $p$. As $G$ is
+connected, $\lam>0$.
+
+\subsection{The extreme vertices}
+Let $x$ be an eigenvector for $\lam$ that is orthogonal to the all-ones vector. Let $\beta$ be its
+largest entry, attained at $\up$, and $-\gamma$ its smallest entry, attained at $\um$. Then
+$\beta,\gamma>0$. We scale $x$ so that $\beta+\gamma=2$, and hence $\beta\gamma\le1$. Let $\Np$ and
+$\Nm$ be the sets of neighbours of $\up$ and $\um$.
+
+\begin{lemma}\label{lem:near}
+We have $x_w\ge\alpha\beta$ for $w\in\Np$ and $x_w\le-\alpha\gamma$ for $w\in\Nm$. Moreover,
+$\sum_{w\in S}(x_w-\alpha\beta)\ge(\abs S-1)\lam\beta$ for every $S\subseteq\Np$, and
+$\sum_{w\in S}(-x_w-\alpha\gamma)\ge(\abs S-1)\lam\gamma$ for every $S\subseteq\Nm$.
+\end{lemma}
+\begin{proof}
+The eigenvalue equation at $\up$ is $\sum_{w\in\Np}(\beta-x_w)=\lam\beta$, and all terms are
+nonnegative. So $\sum_{w\in S}(\beta-x_w)\le\lam\beta$ for every $S\subseteq\Np$. For $S=\{w\}$ this
+is the first claim. In general it gives
+$\sum_{w\in S}(x_w-\alpha\beta)=\abs S\lam\beta-\sum_{w\in S}(\beta-x_w)\ge(\abs S-1)\lam\beta$.
+The claims for $\Nm$ follow by replacing $x$ with $-x$.
+\end{proof}
+
+By Lemma~\ref{lem:near}, $\Np$ and $\Nm$ are disjoint, and $\up$ and $\um$ are not adjacent. So the
+distance between $\up$ and $\um$ is at least three, and both lie in $D(G)$. Every $v\in C$ differs
+from $\up$ and $\um$ and has distance at most two from each of them. Hence every $v\in C$ is of
+exactly one of the following types.
+\begin{itemize}
+\item \emph{Outer}: $v\notin\Np\cup\Nm$. Then $v$ has a neighbour in $\Np$ and a neighbour in $\Nm$.
+\item \emph{Inner}: $v\in\Np$ and $v$ has a neighbour in $\Nm$, or $v\in\Nm$ and $v$ has a neighbour
+ in $\Np$.
+\end{itemize}
+
+\subsection{The test vector}
+Let $g_v$ be the value obtained by truncating $x_v$ to the interval $[-\alpha\gamma,\alpha\beta]$, and
+let $\varphi_v=g_v-\alpha(\beta-\gamma)$. Thus $-\alpha\beta\le\varphi_v\le\alpha\gamma$. Since
+$Lx=\lam x$ and $\sum_vx_v=0$,
+\begin{equation}\label{eq:energy}
+ E:=\sum_{uw\in E(G)}(x_u-x_w)(g_u-g_w)=\lam\sum_{v}x_vg_v=\lam\sum_{v}x_v\varphi_v .
+\end{equation}
+Every term of $E$ is nonnegative, because truncation is monotone. Also
+\begin{equation}\label{eq:phi}
+ x_v\varphi_v\le\alpha\beta\gamma\qquad\text{for all }v,
+\end{equation}
+since $x_v\le\beta$ and $\varphi_v\le\alpha\gamma$ if $x_v\ge0$, and $x_v\ge-\gamma$ and
+$\varphi_v\ge-\alpha\beta$ if $x_v\le0$.
+
+\subsection{Distributing the energy}
+To every $v\in C$ we assign a share $E_v$ of $E$ so that $\sum_{v\in C}E_v\le E$ and
+\begin{equation}\label{eq:shares}
+ \sum_{v\in C}(E_v-\lam x_v\varphi_v)\ \ge\ 2c\alpha^2-2\lam\alpha^2\beta\gamma .
+\end{equation}
+
+\medskip\noindent\emph{Outer vertices.} For an outer vertex $v$, choose a neighbour in $\Np$ and a neighbour in $\Nm$, and let $E_v$ be the
+sum of the terms of $E$ for these two edges. Each chosen edge has exactly one outer endpoint, so no
+edge is chosen twice. We claim that
+\begin{equation}\label{eq:outer}
+ E_v\ge2\alpha^2+\lam x_v\varphi_v .
+\end{equation}
+
+Suppose first that $-\alpha\gamma\le x_v\le\alpha\beta$. Put $z=x_v=g_v$ and
+$m=\alpha(\beta-\gamma)/2$. By Lemma~\ref{lem:near},
+\[
+ E_v\ge(\alpha\beta-z)^2+(z+\alpha\gamma)^2=2\alpha^2+2(z-m)^2,
+\]
+while $\lam x_v\varphi_v=\lam z(z-2m)=\lam\bigl((z-m)^2-m^2\bigr)\le2(z-m)^2$.
+
+Suppose next that $x_v=\alpha\beta+e$ with $e>0$. The edge to $\Nm$ alone contributes at least
+$(2\alpha+e)2\alpha=4\alpha^2+2\alpha e$. On the other hand,
+$\lam x_v\varphi_v=\lam(\alpha\beta+e)\alpha\gamma\le2\alpha^2+2\alpha e$, because
+$\lam<1$, $\beta\gamma\le1$ and $\gamma<2$. The case $x_v<-\alpha\gamma$ is symmetric. This
+proves~\eqref{eq:outer}.
+
+\medskip\noindent\emph{Inner vertices.} Put $e_w=x_w-\alpha\beta$ for $w\in\Np$ and $e_w=-x_w-\alpha\gamma$ for $w\in\Nm$, so $e_w\ge0$. The
+term of $E$ for an edge $uw$ with $u\in\Np$ and $w\in\Nm$ is
+\begin{equation}\label{eq:split}
+ (x_u-x_w)\,2\alpha=2\alpha(\alpha+e_u)+2\alpha(\alpha+e_w).
+\end{equation}
+Every inner vertex $v$ chooses one edge between $\Np$ and $\Nm$ and receives $E_v=2\alpha(\alpha+e_v)$.
+If both ends of an edge choose it, their shares add up to the term~\eqref{eq:split}. These edges have
+no outer endpoint, so they were not used before. Hence $\sum_{v\in C}E_v\le E$.
+
+Let $S=C\cap\Np$ and $s=\abs S$. For $v\in S$ we have $\varphi_v=\alpha\gamma$, so
+\[
+ E_v-2\alpha^2-\lam x_v\varphi_v=\alpha(2-\lam\gamma)e_v-\lam\alpha^2\beta\gamma .
+\]
+If $s\ge1$, Lemma~\ref{lem:near} gives
+\begin{align}
+ \sum_{v\in S}(E_v-2\alpha^2-\lam x_v\varphi_v)
+ &\ge\lam\alpha\beta\bigl[(s-1)(2-\lam\gamma)-s\alpha\gamma\bigr]\notag\\
+ &=\lam\alpha\beta\bigl[(s-1)\beta-\alpha\gamma\bigr]\ \ge\ -\lam\alpha^2\beta\gamma,\label{eq:inner}
+\end{align}
+where the equality uses $\alpha=1-\lam$ and $2-\gamma=\beta$. If $s=0$, the left side is $0$ and the
+final bound also holds. By symmetry, the same bound holds for $C\cap\Nm$. Adding these two
+inequalities to~\eqref{eq:outer} for all outer vertices gives~\eqref{eq:shares}.
+
+\subsection{Conclusion}
+By~\eqref{eq:shares}, \eqref{eq:energy} and~\eqref{eq:phi},
+\[
+ 2c\alpha^2-2\lam\alpha^2\beta\gamma\le E-\lam\sum_{v\in C}x_v\varphi_v
+ =\lam\sum_{v\in D(G)}x_v\varphi_v\le2k\lam\alpha\beta\gamma .
+\]
+Dividing by $2\alpha$ and using $\beta\gamma\le1$, we obtain
+\begin{equation}\label{eq:final}
+ c\alpha\ \le\ \lam\beta\gamma(k+\alpha)\ \le\ \lam(k+\alpha).
+\end{equation}
+With $\alpha=1-\lam$ this is $\lam^2-(c+k+1)\lam+c\le0$. Since $c+k+1=n-k+1$ and $c=n-2k$, this says
+$p(\lam)\le0$, which proves Theorem~\ref{thm:main}.
+
+\section{The case of equality}\label{sec:eq}
+
+\begin{proof}[Proof of Theorem~\ref{thm:eq}]
+Let $G\in\mathcal{E}(k,r)$ with $r=n-2k-2$. A vertex of $A$ and a vertex of $B$ are at distance
+three, and every other vertex is at distance at most two from all vertices, so $D(G)=A\cup B$. Let
+$t=f_n(k)$ and $\alpha=1-t$. Define $y$ to be $1$ on $A$, $\alpha$ at $a$, $0$ on $R$, $-\alpha$ at
+$b$ and $-1$ on $B$. The entries of $y$ sum to zero. We check that $Ly=ty$. At a vertex of $A$ the
+equation is $1-\alpha=t$. At $a$ it is $k(\alpha-1)+2\alpha+r\alpha=t\alpha$, which is
+$(1-t)(r+2+k-t)=k$, that is, $p(t)=0$, because $c=r+2$. At a vertex of $R$ both sides are zero. The
+equations on $B$ and at $b$ follow by symmetry. So $t$ is an eigenvalue of $L$ with an eigenvector
+orthogonal to the all-ones vector, and $\lam_2(G)\le t$. Theorem~\ref{thm:main} gives equality.
+
+Conversely, suppose that $\lam=\lam_2(G)=f_n(k)$ and $D(G)\ne\emptyset$. Then $p(1)=-k<0$, so
+$\lam<1$, and $p(\lam)=0$. Hence equality holds in~\eqref{eq:final}, and therefore in all
+inequalities that were added up in Section~\ref{sec:proof}. As $\lam(k+\alpha)>0$, we get
+$\beta\gamma=1$ and so $\beta=\gamma=1$. We use the following consequences.
+
+\begin{enumerate}
+\item[(i)] Equality in~\eqref{eq:phi} for $v\in D(G)$ gives $x_vg_v=\alpha$, and since
+ $\abs{x_v}\le1$ and $\abs{g_v}\le\alpha$, we have $x_v=\pm1$. Let $A$ and $B$ be the sets of
+ vertices of $D(G)$ with $x_v=1$ and $x_v=-1$.
+\item[(ii)] Equality in~\eqref{eq:inner} forces $s=1$: for $s=0$ the left side is
+ $0>-\lam\alpha^2$, and for $s\ge2$ the last inequality is strict. Let $C\cap\Np=\{a\}$. Then
+ $e_a=0$, because the coefficient $\alpha(2-\lam)$ of $e_a$ is positive. So $x_a=\alpha$. In the
+ same way, $C\cap\Nm=\{b\}$ and $x_b=-\alpha$.
+\item[(iii)] Let $R$ be the set of outer vertices. If $v\in R$ and $\abs{x_v}>\alpha$,
+ then~\eqref{eq:outer} is strict, since $4\alpha^2>\lam\alpha^2+2\alpha^2$. Otherwise $m=0$, and equality
+ requires $2x_v^2=\lam x_v^2$, so $x_v=0$. Moreover, the chosen neighbours of $v$ have the values
+ $\alpha$ and $-\alpha$ exactly. As $0<\alpha<1$, statements (i) and (ii) show that they are $a$
+ and $b$.
+\item[(iv)] Every positive term of $E$ is completely distributed. The edge chosen by $a$ goes to
+ some $w\in\Nm$. The part $2\alpha(\alpha+e_w)$ of its term is positive, so it is the share of $w$,
+ and $w\in C$. Hence $w=b$, and $a$ and $b$ are adjacent. So the edges with positive terms are $ab$
+ and the edges joining $R$ to $a$ and $b$.
+\end{enumerate}
+
+Now $V(G)=\{a,b\}\cup A\cup B\cup R$, and each vertex of $R$ is adjacent to $a$ and $b$. An edge
+joining $A$ to $B$, $R$ or $b$, or joining $B$ to $R$ or $a$, would have a positive term, contrary
+to~(iv). Let $v\in A$. The eigenvalue equation at $v$ is $\sum_{w\sim v}(1-x_w)=\lam>0$, and
+neighbours in $A$ contribute zero, so $v$ is adjacent to $a$. Likewise every vertex of $B$ is adjacent
+to $b$. Finally, $0=\sum_vx_v=\abs A-\abs B$, so $\abs A=\abs B=k$. Hence
+$G\in\mathcal{E}(k,n-2k-2)$.
+\end{proof}
+
+If $D(G)=\emptyset$, then $f_n(0)=1$, and~\eqref{eq:main} is the known bound $\lam_2(G)\ge1$ for
+connected graphs in which every vertex has eccentricity at most two. We do not consider its equality
+cases.
+
+\section{Formal verification and a computer check}\label{sec:lean}
+
+Theorems~\ref{thm:main} and~\ref{thm:eq} have been formalized in Lean~4 with the library
+Mathlib~\cite{mathlib}. The formalization and the version pins needed to rebuild it are available at
+\begin{center}\url{https://github.com/bibek-nagpal/algebraic-connectivity-eccentricity}.\end{center} It compiles with Lean 4.38.0-rc2 and Mathlib commit \texttt{0388df2},
+and the exported proof was also replayed with \texttt{leanchecker}. It contains no unproved statements and
+depends only on the standard axioms \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}.
+The main results are as follows.
+\begin{itemize}
+\item \texttt{algebraic\_connectivity\_bound} is Theorem~\ref{thm:main}, for every graph on at least
+ two vertices. Here $\lam_2$ is the second smallest eigenvalue of the Laplacian matrix, counted with
+ multiplicity, and $k$ is the real number $\abs{D(G)}/2$.
+\item \texttt{rayleigh\_bound} gives the same bound for the smallest Rayleigh
+ quotient of the Laplacian on nonzero vectors orthogonal to the all-ones vector.
+\item \texttt{equality\_iff} is Theorem~\ref{thm:eq}, for connected graphs with $D(G)\ne\emptyset$.
+\end{itemize}
+
+Independently, we checked both theorems in floating-point arithmetic for all $273\,191$ connected
+graphs with $3\le n\le9$ vertices, generated with \texttt{geng}~\cite{nauty}. No graph violates the
+bound. Among the graphs with $D(G)\ne\emptyset$, exactly $97$ attain it up to $10^{-9}$, and these are
+the $97$ graphs in the classes $\mathcal{E}(k,r)$. For $n=8$ and $n=9$ the numbers of equality graphs, $27$
+and $56$, agree with those of Oliver~\cite{Oliver}. The program is in the same repository. The proofs do not depend on this check.
+
+\section*{Use of AI}
+Claude Opus 5.6 (Anthropic) was used in the ideas, research, proofs, code and text of this paper, under the
+author's direction.
+
+\begin{thebibliography}{99}
+\bibitem{Afshari} Afshari, B.: Algebraic connectivity of the second power of a graph. J. Graph Theory
+ \textbf{104}, 275--281 (2023). \url{https://doi.org/10.1002/jgt.22960}
+\bibitem{AfshariAfshari} Afshari, B., Afshari, M.: Eccentricity and algebraic connectivity of graphs.
+ Discrete Math. \textbf{349}, 114663 (2026). \url{https://doi.org/10.1016/j.disc.2025.114663}
+\bibitem{BEHK} Barrett, W., Evans, E., Hall, H.T., Kempton, M.: New conjectures on algebraic
+ connectivity and the Laplacian spread of graphs. Linear Algebra Appl. \textbf{648}, 104--132 (2022).
+ \url{https://doi.org/10.1016/j.laa.2022.04.021}
+\bibitem{Brown} Brown, S.: Lean proof of Conjecture~1 of arXiv:2201.04225. In: formal-proofs, GitHub
+ repository (2026). \url{https://github.com/Presencis-com/formal-proofs}, file
+ \path{PresencisProofs/Arxiv220104225.lean}. Accessed 28 December 2026
+\bibitem{BP} Bueno, M.I., P\'erez \'Alvaro, J.: Algebraic connectivity of complementary graphs at fixed
+ order. Preprint, arXiv:2612.17055 (2026)
+\bibitem{EK} Einollahzadeh, M., Karkhaneei, M.M.: On the lower bound of the sum of the algebraic
+ connectivity of a graph and its complement. J. Comb. Theory Ser. B \textbf{151}, 235--249 (2021).
+ \url{https://doi.org/10.1016/j.jctb.2021.06.007}
+\bibitem{Fiedler} Fiedler, M.: Algebraic connectivity of graphs. Czechoslov. Math. J. \textbf{23},
+ 298--305 (1973). \url{https://doi.org/10.21136/CMJ.1973.101168}
+\bibitem{He} He, Z.: Algebraic connectivity from eccentricity counts: a quadratic bound and balanced
+ minimizers. Preprint, version 1.0 (12 December 2026). Archived at
+ \url{https://github.com/eli3360593302-hue/published-preprints}, folder
+ \path{papers/n1212-p02-37080-eccentricity-fiedler-cut-minimum}. Originally
+ \url{https://doi.org/10.5281/zenodo.25123330} (removed). Accessed 28 December 2026
+\bibitem{MV} Martin Venti, D.: Algebraic connectivity of diameter-3 graphs: secular certificates, weighted
+ Nordhaus--Gaddum inequalities, and the Barrett--Kempton conjectures. Preprint, Zenodo (2026).
+ \url{https://doi.org/10.5281/zenodo.21670564}
+\bibitem{nauty} McKay, B.D., Piperno, A.: Practical graph isomorphism, II. J. Symb. Comput.
+ \textbf{60}, 94--112 (2014). \url{https://doi.org/10.1016/j.jsc.2013.09.003}
+\bibitem{Oliver} Oliver, J.: Conjecture~1 of Barrett--Evans--Hall--Kempton: computations and partial
+ results. GitHub repository (2026). \url{https://github.com/Gausz/behk-conjecture1}. Accessed 28 December
+ 2026
+\bibitem{Pakuwal} Pakuwal, I.: A lower bound for algebraic connectivity from far-apart vertices. In:
+ open-math-proofs, GitHub repository (2026). \url{https://github.com/ishanpakuwal/open-math-proofs}, folder
+ \path{algebraic-connectivity-eccentricity}. Accessed 28 December 2026
+\bibitem{PA} P\'erez \'Alvaro, J.: Algebraic connectivity of graphs with prescribed diameter. Preprint,
+ Zenodo (2026). \url{https://doi.org/10.5281/zenodo.25334004}
+\bibitem{mathlib} The mathlib Community: The Lean mathematical library. In: Proceedings of the 9th ACM
+ SIGPLAN International Conference on Certified Programs and Proofs, pp. 367--381. ACM, New York (2020).
+ \url{https://doi.org/10.1145/3372885.3373824}
+\end{thebibliography}
+
+\end{document}

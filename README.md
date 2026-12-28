@@ -1,11 +1,33 @@
-# Proof package: a lower bound on algebraic connectivity from eccentricity counts
+# A lower bound on algebraic connectivity from eccentricity counts
 
-This package accompanies the paper "A sharp lower bound on algebraic connectivity from the number of
-vertices of large eccentricity". It contains a Lean 4 proof of both theorems and a numerical check on
-small graphs.
+This repository contains the paper "A formally verified proof of a sharp lower bound on algebraic
+connectivity from eccentricity counts" by Bibek Nagpal ([PDF](paper.pdf), [LaTeX](paper.tex)), a Lean 4
+proof of both of its theorems, and a numerical check on small graphs.
+
+Theorem 1 is Conjecture 1 of Barrett, Evans, Hall and Kempton
+([arXiv:2201.04225](https://arxiv.org/abs/2201.04225)). Theorem 2 describes the graphs that attain the bound.
+
+## Earlier proofs
+
+This is not the first proof. The paper gives another proof and makes no claim of priority.
+
+- Zixuan He, "Algebraic connectivity from eccentricity counts: a quadratic bound and balanced minimizers"
+  (preprint, 12 December 2026, in [published-preprints](https://github.com/eli3360593302-hue/published-preprints),
+  folder `papers/n1212-p02-37080-eccentricity-fiedler-cut-minimum`), proves Theorem 1. It also proves a
+  stronger form of Theorem 2, except in the simple cases where D(G) has at least n - 1 vertices.
+- Scott Brown, [formal-proofs](https://github.com/Presencis-com/formal-proofs), file
+  `PresencisProofs/Arxiv220104225.lean`, contains a Lean proof of Theorem 1 (23 December 2026).
+- [ishanpakuwal/open-math-proofs](https://github.com/ishanpakuwal/open-math-proofs), folder
+  `algebraic-connectivity-eccentricity`, contains a written proof and a Lean proof of both theorems
+  (26 December 2026).
+- Juan Oliver, [behk-conjecture1](https://github.com/Gausz/behk-conjecture1), checks the conjecture by
+  computer for all connected graphs with at most 12 vertices and identifies the equality graphs in this range.
+
+## Files
 
 | File | Purpose |
 |---|---|
+| `paper.pdf`, `paper.tex` | The paper |
 | `EccentricityBound.lean` | Lean proof of the bound and of the equality cases |
 | `Axioms.lean` | Prints the final statements and the axioms they use |
 | `lean-toolchain`, `lakefile.toml`, `lake-manifest.json` | Pinned versions of Lean, Mathlib and its dependencies |
